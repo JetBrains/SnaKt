@@ -44,11 +44,11 @@ gradle_filter() {
 
 # True if a JUnit "type" attribute names a golden-file mismatch rather than a
 # thrown exception: assertEqualsToFile raises opentest4j's AssertionFailedError,
-# and *ComparisonFailure covers both org.junit's and com.intellij's. Only these
-# carry expected/actual values for render_dump_diffs to recover.
+# and *ComparisonFailure covers both org.junit's and com.intellij's.
+# DumpAssertionDiffExtension also dumps each nested assertion in a MultipleFailuresError.
 is_assertion_failure_type() {
     case "$1" in
-        org.opentest4j.AssertionFailedError|*ComparisonFailure) return 0 ;;
+        org.opentest4j.AssertionFailedError|org.opentest4j.MultipleFailuresError|*ComparisonFailure) return 0 ;;
         *) return 1 ;;
     esac
 }
