@@ -114,6 +114,24 @@ assert_eq "assertion types: opentest4j failures carry a golden diff" \
     "" 0 \
     -- is_assertion_failure_type "org.opentest4j.AssertionFailedError"
 
+# DumpAssertionDiffExtension writes one numbered dump per nested mismatch.
+multiple_golden_diffs() (
+    local dir info i
+    dir="$(mktemp -d)"
+    trap 'rm -rf "$dir"' EXIT
+    printf '%s\n' '<testsuite><testcase><failure type="org.opentest4j.MultipleFailuresError"/></testcase></testsuite>' > "$dir/result.xml"
+    info="$(python3 "$LIB_DIR/junit_first_failure.py" "$dir/result.xml")"
+    is_assertion_failure_type "$(head -1 <<<"$info")" || return 1
+    for i in 0 1; do
+        printf '=== EXPECTED ===\nold%s\n=== ACTUAL ===\nnew%s\n' "$i" "$i" > "$dir/test-assertion-dump-example_$i.txt"
+    done
+    render_dump_diffs "$dir" | grep -E '^(-old|\+new)'
+)
+
+assert_eq "multiple golden mismatches print both diffs" \
+    "$(printf '%s\n' -old0 +new0 -old1 +new1)" 0 \
+    -- multiple_golden_diffs
+
 assert_eq "assertion types: any ComparisonFailure carries a golden diff" \
     "" 0 \
     -- is_assertion_failure_type "com.intellij.rt.execution.junit.ComparisonFailure"
